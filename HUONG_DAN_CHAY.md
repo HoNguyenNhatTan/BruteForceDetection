@@ -21,13 +21,13 @@ Mở **XAMPP Control Panel** → bấm **Start** ở dòng **MySQL**.
 ```powershell
 .\.venv\Scripts\Activate.ps1
 ```
-✅ Đúng khi đầu dòng có thêm chữ **`(.venv)`**
+=> Đúng khi đầu dòng có thêm chữ **`(.venv)`**
 
 ### Bước 5 – Chạy website
 ```powershell
 python run.py
 ```
-✅ Đúng khi thấy dòng `Running on http://127.0.0.1:5000`
+=> Đúng khi thấy dòng `Running on http://127.0.0.1:5000`
 ⚠ **Không đóng** cửa sổ terminal này trong lúc dùng website.
 
 ### Bước 6 – Mở trình duyệt
