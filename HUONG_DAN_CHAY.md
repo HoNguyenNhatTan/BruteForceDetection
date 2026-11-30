@@ -5,7 +5,7 @@
 
 ---
 
-## A. MỖI LẦN CHẠY (dùng hằng ngày)
+## A. MỖI LẦN CHẠY 
 
 ### Bước 1 – Bật MySQL
 Mở **XAMPP Control Panel** → bấm **Start** ở dòng **MySQL**.
