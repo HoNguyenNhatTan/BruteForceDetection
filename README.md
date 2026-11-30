@@ -84,7 +84,7 @@ BruteForceDetection/
 * Thêm `auth/service.py`, `admin/services.py`: tách nghiệp vụ khỏi route, giúp test dễ hơn.
 * Thêm thư viện: **Flask-WTF** (CSRF + validate form), **PyMySQL** (driver), **captcha + Pillow** (CAPTCHA offline), **pytest**.
 
-## 3. Cài đặt (Giai đoạn 1-3)
+## 3. Cài đặt 
 
 **Yêu cầu**: Python **3.13** 64-bit (python.org), XAMPP (MariaDB + phpMyAdmin), VS Code.
 Đặt dự án ở **đường dẫn ngắn**, ví dụ `E:\BruteForceDetection`.
@@ -149,7 +149,7 @@ FLUSH PRIVILEGES;
 | `python -m flask --app run show-policy` | In chính sách Brute Force đang áp dụng |
 | `python -m flask --app run purge-logs --days 90` | Xoá log cũ (có hỏi xác nhận) |
 
-## 4. Brute Force Detection Engine (Giai đoạn 6) - `app/security/detection.py`
+## 4. Brute Force Detection Engine  - `app/security/detection.py`
 
 Sau **mỗi** lần đăng nhập thất bại hoặc bị chặn, engine thu thập số liệu từ `login_attempts`, rồi chấm điểm bằng một hàm thuần (`evaluate`, không truy cập DB, có unit test riêng):
 
@@ -165,7 +165,7 @@ Mức rủi ro: ≥ 40 MEDIUM, ≥ 70 HIGH, ≥ 90 CRITICAL (chặn IP ngay). M�
 
 Để tránh "bão log", mỗi loại cảnh báo chỉ được ghi **1 lần mỗi IP trong mỗi cửa sổ thời gian**.
 
-## 5. Prevention Engine (Giai đoạn 7) - `app/security/prevention.py`
+## 5. Prevention Engine  - `app/security/prevention.py`
 
 Thứ tự xử lý một request POST /login (`app/auth/service.py`):
 
@@ -228,7 +228,7 @@ Thứ tự xử lý một request POST /login (`app/auth/service.py`):
 | 9 | Admin Dashboard (KPI + 5 biểu đồ + banner "Phát hiện tấn công"), IP Monitoring, Blocked IPs, Users, toast cảnh báo |
 | 10 | Kết quả `pytest -v`, các bước TC-01 → TC-19 trong [docs/TEST_PLAN.md](docs/TEST_PLAN.md), Burp HTTP history |
 
-## 9. Hạn chế & hướng phát triển (Giai đoạn 11)
+## 9. Hạn chế & hướng phát triển 
 
 * Rate limit và kho CAPTCHA lưu trong RAM của 1 process. Khi chạy nhiều worker (Waitress/Gunicorn) nên chuyển sang Redis.
 * Người dùng sau cùng một NAT (phòng lab, ký túc xá) chung một IP, nên có thể bị coi là một nguồn. Đã giảm thiểu bằng `IP_ALLOWLIST` và chặn có thời hạn.
