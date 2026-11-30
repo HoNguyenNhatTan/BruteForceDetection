@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}IP Monitoring{% endblock %}
+{% set STATUS = {"BLOCKED": "danger", "WATCH": "warning", "SUSPICIOUS": "low", "NORMAL": "success"} %}
+{% block content %}
+<div class="page-head">
+  <div><h1>IP Monitoring</h1><p class="muted">Hoạt động đăng nhập theo từng địa chỉ IP · IP của bạn: <span class="mono">{{ my_ip }}</span></p></div>
+  <div class="segmented">
+    {% for key, label in ranges.items() %}
+    <a class="{{ 'active' if key == range_key }}" href="{{ url_for('admin.ips', range=key, q=q, status=status_filter) }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<section class="card">
+  <form class="filters" method="get" action="{{ url_for('admin.ips') }}">
+    <input type="hidden" name="range" value="{{ range_key }}">
+    <div class="form-group"><label for="q">IP bắt đầu bằng</label><input class="form-control mono" id="q" name="q" value="{{ q }}" placeholder="192.168."></div>
+    <div class="form-group"><label for="status">Phân loại</label>
+      <select class="form-control" id="status" name="status">
+        <option value="">Tất cả</option>
+        {% for s in ["BLOCKED", "WATCH", "SUSPICIOUS", "NORMAL"] %}<option value="{{ s }}" {{ 'selected' if status_filter == s }}>{{ s }}</option>{% endfor %}
+      </select></div>
+    <div class="btns"><button class="btn btn-primary" type="submit">{{ m.icon("search") }} Lọc</button></div>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>IP</th><th>Phân loại</th><th>Tổng</th><th>Thất bại</th><th>Thành công</th><th>Số tài khoản thử</th><th>Rủi ro cao nhất</th><th>Lần cuối</th><th></th></tr></thead>
+      <tbody>
+      {% for item in items %}
+        {% set r = item.row %}
+        <tr>
+          <td class="mono"><a href="{{ url_for('admin.attempts', ip=r.source_ip) }}">{{ r.source_ip }}</a></td>
+          <td><span class="badge badge-{{ STATUS[item.status] }}">{{ item.status }}</span></td>
+          <td>{{ r.total }}</td>
+          <td><strong>{{ r.failures or 0 }}</strong></td>
+          <td>{{ r.successes or 0 }}</td>
+          <td>{{ r.usernames }}</td>
+          <td>{{ m.risk_bar(r.max_risk) }}</td>
+          <td class="nowrap small">{{ r.last_seen|localtime("%H:%M:%S %d/%m") }}</td>
+          <td class="actions">
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.events', ip=r.source_ip) }}">Sự kiện</a>
+            {% if item.block %}
+            <form class="inline" method="post" action="{{ url_for('admin.unblock_ip', block_id=item.block.id) }}" data-confirm="Gỡ chặn IP {{ r.source_ip }}?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-success btn-sm" type="submit">Gỡ chặn</button>
+            </form>
+            {% elif r.source_ip != my_ip %}
+            <a class="btn btn-danger btn-sm" href="{{ url_for('admin.ips', range=range_key, block=r.source_ip) }}#block-form">Chặn</a>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9" class="empty">Không có hoạt động trong khoảng thời gian này.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card mt" id="block-form">
+  <div class="card-head"><h2>{{ m.icon("ban") }} Chặn IP thủ công</h2></div>
+  {% include "admin/_block_form.html" %}
+</section>
+{% endblock %}

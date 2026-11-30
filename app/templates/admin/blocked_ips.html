@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Blocked IPs{% endblock %}
+{% set STATUS = {"ACTIVE": "danger", "EXPIRED": "muted", "REMOVED": "success"} %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Blocked IP Management</h1><p class="muted">Danh sách IP bị chặn tự động hoặc thủ công. Lệnh chặn có thời hạn sẽ tự hết hạn.</p></div>
+  <div class="segmented">
+    <a class="{{ 'active' if show == 'active' }}" href="{{ url_for('admin.blocked_ips', show='active', q=q) }}">Đang chặn</a>
+    <a class="{{ 'active' if show == 'all' }}" href="{{ url_for('admin.blocked_ips', show='all', q=q) }}">Tất cả lịch sử</a>
+  </div>
+</div>
+
+<section class="card">
+  <form class="filters" method="get" action="{{ url_for('admin.blocked_ips') }}">
+    <input type="hidden" name="show" value="{{ show }}">
+    <div class="form-group"><label for="q">IP bắt đầu bằng</label><input class="form-control mono" id="q" name="q" value="{{ q }}"></div>
+    <div class="btns"><button class="btn btn-primary" type="submit">{{ m.icon("search") }} Tìm</button></div>
+  </form>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>IP</th><th>Trạng thái</th><th>Lý do</th><th>Bị chặn lúc</th><th>Hết hạn</th><th>Số lần chặn</th><th>Người chặn</th><th></th></tr></thead>
+      <tbody>
+      {% for b in pagination.items %}
+        {% set active = b.is_active(now) %}
+        <tr>
+          <td class="mono"><a href="{{ url_for('admin.attempts', ip=b.ip_address) }}">{{ b.ip_address }}</a></td>
+          <td><span class="badge badge-{{ STATUS[b.status] if not (b.status == 'ACTIVE' and not active) else 'muted' }}">{{ b.status if active or b.status != 'ACTIVE' else 'EXPIRED' }}</span></td>
+          <td class="desc small">{{ b.reason }}</td>
+          <td class="nowrap small">{{ b.blocked_at|localtime }}</td>
+          <td class="nowrap small">{{ b.expires_at|localtime if b.expires_at else "Vĩnh viễn" }}</td>
+          <td>{{ b.block_count }}</td>
+          <td class="small">{{ b.blocked_by.username if b.blocked_by else "Hệ thống (tự động)" }}</td>
+          <td>
+            {% if active %}
+            <form class="inline" method="post" action="{{ url_for('admin.unblock_ip', block_id=b.id) }}" data-confirm="Gỡ chặn IP {{ b.ip_address }}?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-success btn-sm" type="submit">{{ m.icon("unlock") }} Gỡ chặn</button>
+            </form>
+            {% elif b.unblocked_at %}<span class="small muted">Gỡ bởi {{ b.unblocked_by.username if b.unblocked_by else "CLI" }}</span>{% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="empty">Không có IP nào.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ m.pagination_bar(pagination, 'admin.blocked_ips', filters) }}
+</section>
+
+<section class="card mt" id="block-form">
+  <div class="card-head"><h2>{{ m.icon("ban") }} Chặn IP thủ công</h2></div>
+  {% include "admin/_block_form.html" %}
+</section>
+{% endblock %}

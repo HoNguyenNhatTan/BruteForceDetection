@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Chính sách bảo mật{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Chính sách bảo mật</h1>
+    <p class="muted">Chỉ đọc. Thay đổi bằng biến <span class="mono">BF_*</span> trong file <span class="mono">.env</span> rồi khởi động lại ứng dụng.</p></div>
+</div>
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-head"><h2>{{ m.icon("target") }} Ngưỡng phát hiện &amp; ngăn chặn</h2></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Biến môi trường</th><th>Giá trị</th></tr></thead>
+      <tbody>{% for key, value in policy.items() %}<tr><td class="mono small">BF_{{ key|upper }}</td><td><strong>{{ value }}</strong></td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>{{ m.icon("sliders") }} Cấu hình bảo mật khác</h2></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Thiết lập</th><th>Giá trị</th></tr></thead>
+      <tbody>{% for key, value in settings.items() %}<tr><td class="mono small">{{ key }}</td><td><strong>{{ value }}</strong></td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+</div>
+{% endblock %}

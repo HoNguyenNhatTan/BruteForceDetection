@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Admin Security Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Security Operations Center</h1>
+    <p class="muted">Cập nhật lúc <span id="generated-at">{{ data.generated_at }}</span> · tự làm mới mỗi 30 giây</p>
+  </div>
+  <div class="segmented" role="tablist">
+    {% for key, label in ranges.items() %}
+    <a class="{{ 'active' if key == range_key }}" href="{{ url_for('admin.dashboard', range=key) }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+{% if active_attacks %}
+<div class="attack-banner" role="alert">
+  {{ m.icon("alert", "icon-lg") }}
+  <div>
+    <strong>Phát hiện tấn công Brute Force!</strong>
+    {% set latest = active_attacks[0] %}
+    {{ latest.event_type }} từ IP <span class="mono">{{ latest.source_ip }}</span>
+    {% if latest.username %} nhắm vào tài khoản <strong>{{ latest.username }}</strong>{% endif %}
+    lúc {{ latest.created_at|localtime("%H:%M:%S") }} · Hành động: {{ latest.action_taken or "Theo dõi" }}
+  </div>
+  <a class="btn btn-danger btn-sm" href="{{ url_for('admin.event_detail', log_id=latest.id) }}">Xem chi tiết</a>
+</div>
+{% endif %}
+
+{% set k = data.kpis %}
+<div class="kpi-grid">
+  <div class="kpi primary"><div class="kpi-label">{{ m.icon("users") }} Total Users</div><div class="kpi-value" data-kpi="total_users">{{ k.total_users }}</div><div class="kpi-note">Tổng số tài khoản</div></div>
+  <div class="kpi success"><div class="kpi-label">{{ m.icon("check") }} Successful Logins</div><div class="kpi-value" data-kpi="successful_logins">{{ k.successful_logins }}</div><div class="kpi-note">{{ ranges[range_key] }}</div></div>
+  <div class="kpi danger"><div class="kpi-label">{{ m.icon("x") }} Failed Logins</div><div class="kpi-value" data-kpi="failed_logins">{{ k.failed_logins }}</div><div class="kpi-note">+ <span data-kpi="blocked_attempts">{{ k.blocked_attempts }}</span> lần bị chặn</div></div>
+  <div class="kpi critical"><div class="kpi-label">{{ m.icon("target") }} Detected Attacks</div><div class="kpi-value" data-kpi="detected_attacks">{{ k.detected_attacks }}</div><div class="kpi-note">Brute force / spraying / tự động</div></div>
+  <div class="kpi warning"><div class="kpi-label">{{ m.icon("globe") }} Suspicious IPs</div><div class="kpi-value" data-kpi="suspicious_ips">{{ k.suspicious_ips }}</div><div class="kpi-note">IP có sự kiện ≥ MEDIUM</div></div>
+  <div class="kpi warning"><div class="kpi-label">{{ m.icon("lock") }} Locked Accounts</div><div class="kpi-value" data-kpi="locked_accounts">{{ k.locked_accounts }}</div><div class="kpi-note">Đang bị khoá tạm thời</div></div>
+  <div class="kpi info"><div class="kpi-label">{{ m.icon("ban") }} Blocked IPs</div><div class="kpi-value" data-kpi="blocked_ips">{{ k.blocked_ips }}</div><div class="kpi-note">Lệnh chặn còn hiệu lực</div></div>
+</div>
+
+<div class="grid grid-2-1">
+  <section class="card">
+    <div class="card-head"><h2>{{ m.icon("activity") }} Login Attempts Over Time</h2></div>
+    <div class="chart-box"><canvas id="chart-timeline"></canvas><div class="chart-fallback">Không tải được Chart.js (cần Internet để tải từ cdn.jsdelivr.net). Số liệu vẫn có ở các bảng bên dưới.</div></div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>{{ m.icon("shield") }} Successful vs Failed</h2></div>
+    <div class="chart-box"><canvas id="chart-ratio"></canvas><div class="chart-fallback">Biểu đồ không khả dụng.</div></div>
+  </section>
+</div>
+
+<div class="grid grid-3 mt">
+  <section class="card">
+    <div class="card-head"><h2>{{ m.icon("target") }} Brute Force Detection Stats</h2></div>
+    <div class="chart-box sm"><canvas id="chart-detections"></canvas><div class="chart-fallback">Biểu đồ không khả dụng.</div></div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>{{ m.icon("globe") }} Top Suspicious IPs</h2></div>
+    <div class="chart-box sm"><canvas id="chart-top-ips"></canvas><div class="chart-fallback">Biểu đồ không khả dụng.</div></div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>{{ m.icon("clock") }} Attack Events by Date</h2></div>
+    <div class="chart-box sm"><canvas id="chart-attacks"></canvas><div class="chart-fallback">Biểu đồ không khả dụng.</div></div>
+  </section>
+</div>
+
+<div class="grid grid-2-1 mt">
+  <section class="card">
+    <div class="card-head">
+      <h2>{{ m.icon("alert") }} Recent Security Events</h2>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.events') }}">Xem tất cả</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Thời gian</th><th>Sự kiện</th><th>Mức độ</th><th>IP</th><th>Tài khoản</th><th>Rủi ro</th></tr></thead>
+        <tbody>
+        {% for e in recent_events %}
+          <tr>
+            <td class="nowrap"><a href="{{ url_for('admin.event_detail', log_id=e.id) }}">{{ e.created_at|localtime("%H:%M:%S %d/%m") }}</a></td>
+            <td class="small">{{ e.event_type }}</td>
+            <td>{{ m.severity_badge(e.severity) }}</td>
+            <td class="mono">{{ e.source_ip or "—" }}</td>
+            <td>{{ e.username or "—" }}</td>
+            <td>{{ m.risk_bar(e.risk_score) }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="empty">Chưa có sự kiện nào.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>{{ m.icon("sliders") }} Chính sách đang áp dụng</h2></div>
+    <ul class="stat-list small">
+      <li><span>Khoá tài khoản</span><strong>{{ policy.account_fail_threshold }} lần / {{ policy.account_fail_window_minutes }} phút → {{ policy.account_lock_minutes }} phút</strong></li>
+      <li><span>IP đáng ngờ</span><strong>{{ policy.ip_suspicious_threshold }} lần / {{ policy.ip_suspicious_window_minutes }} phút</strong></li>
+      <li><span>IP theo dõi (CAPTCHA)</span><strong>{{ policy.ip_watch_threshold }} lần / {{ policy.ip_watch_window_minutes }} phút</strong></li>
+      <li><span>Chặn IP</span><strong>{{ policy.ip_block_threshold }} lần / {{ policy.ip_block_window_minutes }} phút → {{ policy.ip_block_minutes }} phút</strong></li>
+      <li><span>Password spraying</span><strong>≥ {{ policy.ip_distinct_users_threshold }} tài khoản / IP</strong></li>
+      <li><span>CAPTCHA sau</span><strong>{{ policy.captcha_after_failures }} lần sai</strong></li>
+      <li><span>Trễ lũy tiến</span><strong>từ lần {{ policy.delay_after_failures }}, tối đa {{ policy.delay_max_seconds|int }}s</strong></li>
+    </ul>
+    <a class="btn btn-ghost btn-block mt" href="{{ url_for('admin.policy') }}">Chi tiết chính sách</a>
+  </section>
+</div>
+
+<script type="application/json" id="dashboard-data" data-url="{{ url_for('admin.api_stats', range=range_key) }}">{{ data|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js" crossorigin="anonymous"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

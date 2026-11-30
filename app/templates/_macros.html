@@ -1,0 +1,107 @@
+{# Macro dùng chung. ICONS là hằng số trong template (không chứa dữ liệu người dùng). #}
+{% set ICONS = {
+  "shield": '<path d="M12 3l8 3v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V6l8-3z"/>',
+  "shield-check": '<path d="M12 3l8 3v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/>',
+  "grid": '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+  "activity": '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  "list": '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  "globe": '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+  "ban": '<circle cx="12" cy="12" r="10"/><path d="M4.9 4.9l14.2 14.2"/>',
+  "users": '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  "user": '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  "lock": '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  "unlock": '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+  "alert": '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  "logout": '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  "download": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+  "search": '<circle cx="11" cy="11" r="8"/><path d="M21 21l-4.4-4.4"/>',
+  "eye": '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+  "refresh": '<path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/>',
+  "check": '<path d="M20 6L9 17l-5-5"/>',
+  "x": '<path d="M18 6L6 18M6 6l12 12"/>',
+  "sliders": '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+  "menu": '<path d="M3 6h18M3 12h18M3 18h18"/>',
+  "target": '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/>',
+  "clock": '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  "key": '<circle cx="7.5" cy="15.5" r="5.5"/><path d="M11.4 11.6L21 2M16 7l3 3M14 9l2 2"/>',
+  "power": '<path d="M18.4 6.6a9 9 0 1 1-12.8 0M12 2v10"/>',
+} %}
+
+{% macro icon(name, cls="") -%}
+<svg class="icon {{ cls }}" viewBox="0 0 24 24" aria-hidden="true">{{ ICONS.get(name, "")|safe }}</svg>
+{%- endmacro %}
+
+{% macro severity_badge(value) -%}
+<span class="badge badge-{{ value|severity_class }}">{{ value }}</span>
+{%- endmacro %}
+
+{% macro status_badge(value) -%}
+<span class="badge badge-{{ value|status_class }}">{{ value }}</span>
+{%- endmacro %}
+
+{% macro risk_bar(score) -%}
+{% set cls = score|risk_class %}
+<span class="risk"><span class="risk-bar {{ cls }}"><span data-width="{{ score or 0 }}"></span></span><span class="mono small">{{ score or 0 }}</span></span>
+{%- endmacro %}
+
+{% macro _input(f, placeholder, autocomplete) -%}
+{% set attrs = {"class_": "form-control" ~ (" is-invalid" if f.errors else ""), "placeholder": placeholder} %}
+{% if autocomplete %}{% set _ = attrs.update({"autocomplete": autocomplete}) %}{% endif %}
+{{ f(**attrs) }}
+{%- endmacro %}
+
+{% macro field(f, placeholder="", autocomplete=None, hint=None) -%}
+<div class="form-group">
+  {{ f.label() }}
+  {{ _input(f, placeholder, autocomplete) }}
+  {% if hint %}<div class="form-hint">{{ hint }}</div>{% endif %}
+  {% for error in f.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro password_field(f, placeholder="", autocomplete="current-password", hint=None) -%}
+<div class="form-group">
+  {{ f.label() }}
+  <div class="input-group">
+    {{ _input(f, placeholder, autocomplete) }}
+    <button type="button" class="input-addon" data-toggle-password="{{ f.id }}" aria-label="Hiện/ẩn mật khẩu">{{ icon("eye") }}</button>
+  </div>
+  {% if hint %}<div class="form-hint">{{ hint }}</div>{% endif %}
+  {% for error in f.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro pagination_bar(pagination, endpoint, filters) -%}
+{% if pagination.total %}
+<div class="pagination">
+  <span>Hiển thị {{ pagination.first }}–{{ pagination.last }} / {{ pagination.total }} bản ghi</span>
+  {% if pagination.pages > 1 %}
+  <div class="pages">
+    {% if pagination.has_prev %}<a href="{{ url_for(endpoint, page=pagination.prev_num, **filters) }}">‹</a>{% endif %}
+    {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+      {% if p is none %}<span class="page">…</span>
+      {% elif p == pagination.page %}<span class="page current">{{ p }}</span>
+      {% else %}<a href="{{ url_for(endpoint, page=p, **filters) }}">{{ p }}</a>{% endif %}
+    {% endfor %}
+    {% if pagination.has_next %}<a href="{{ url_for(endpoint, page=pagination.next_num, **filters) }}">›</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro flashes() -%}
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-stack">
+  {% for category, message in messages %}
+  <div class="alert alert-{{ category if category in ['success', 'danger', 'warning', 'info'] else 'info' }}" role="alert">
+    {{ icon("alert" if category in ['danger', 'warning'] else "check") }}
+    <span>{{ message }}</span>
+    <button type="button" class="close" aria-label="Đóng">×</button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+{%- endmacro %}

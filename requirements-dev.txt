@@ -1,0 +1,5 @@
+# Thư viện cho phát triển & kiểm thử (đã bao gồm toàn bộ runtime)
+-r requirements.txt
+
+# Unit test / integration test (chạy: python -m pytest -v)
+pytest==9.2.0

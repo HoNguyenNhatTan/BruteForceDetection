@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Bảng điều khiển{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Xin chào, {{ current_user.username }}</h1>
+    <p class="muted">Tổng quan bảo mật cho tài khoản của bạn.</p>
+  </div>
+  {% if current_user.is_admin %}
+  <a class="btn btn-primary" href="{{ url_for('admin.dashboard') }}">{{ m.icon("grid") }} Mở Admin Dashboard</a>
+  {% endif %}
+</div>
+
+{% if failed_24h %}
+<div class="alert alert-warning">{{ m.icon("alert") }}
+  <span>Có <strong>{{ failed_24h }}</strong> lần đăng nhập thất bại / bị chặn vào tài khoản của bạn trong 24 giờ qua
+  từ <strong>{{ distinct_ips }}</strong> địa chỉ IP. Nếu không phải bạn, hãy đổi mật khẩu ngay.</span>
+</div>
+{% endif %}
+
+<div class="kpi-grid">
+  <div class="kpi primary">
+    <div class="kpi-label">{{ m.icon("clock") }} Đăng nhập lần trước</div>
+    <div class="kpi-value small">{{ previous_login.attempted_at|localtime("%H:%M %d/%m") if previous_login else "—" }}</div>
+    <div class="kpi-note">{{ "IP " ~ previous_login.source_ip if previous_login else "Đây là lần đăng nhập đầu tiên" }}</div>
+  </div>
+  <div class="kpi {{ 'danger' if failed_24h else 'success' }}">
+    <div class="kpi-label">{{ m.icon("alert") }} Thất bại 24h</div>
+    <div class="kpi-value">{{ failed_24h }}</div>
+    <div class="kpi-note">Lần thử sai vào tài khoản</div>
+  </div>
+  <div class="kpi info">
+    <div class="kpi-label">{{ m.icon("globe") }} IP hiện tại</div>
+    <div class="kpi-value small mono">{{ current_user.last_login_ip or "—" }}</div>
+    <div class="kpi-note">Địa chỉ đăng nhập của phiên này</div>
+  </div>
+  <div class="kpi success">
+    <div class="kpi-label">{{ m.icon("shield-check") }} Trạng thái</div>
+    <div class="kpi-value small">An toàn</div>
+    <div class="kpi-note">Vai trò: {{ current_user.role }}</div>
+  </div>
+</div>
+
+<div class="grid grid-2-1">
+  <section class="card">
+    <div class="card-head"><h2>{{ m.icon("activity") }} Lịch sử đăng nhập gần đây</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Thời gian</th><th>IP</th><th>Kết quả</th><th>Lý do</th><th>Trình duyệt</th></tr></thead>
+        <tbody>
+        {% for a in recent %}
+          <tr>
+            <td class="nowrap">{{ a.attempted_at|localtime }}</td>
+            <td class="mono">{{ a.source_ip }}</td>
+            <td>{{ m.status_badge(a.status) }}</td>
+            <td class="small muted">{{ a.failure_reason or "—" }}</td>
+            <td class="small muted">{{ (a.user_agent or "—")[:60] }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="empty">Chưa có dữ liệu.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>{{ m.icon("shield") }} Khuyến nghị bảo mật</h2></div>
+    <ul class="tips">
+      <li>Dùng mật khẩu dài, duy nhất cho mỗi website.</li>
+      <li>Không đăng nhập trên máy tính công cộng khi bật "Ghi nhớ đăng nhập".</li>
+      <li>Đổi mật khẩu sẽ đăng xuất mọi phiên khác của bạn.</li>
+      <li>Sau {{ config.SECURITY_POLICY.account_fail_threshold }} lần nhập sai, tài khoản tạm khoá
+        {{ config.SECURITY_POLICY.account_lock_minutes }} phút để chống đoán mật khẩu.</li>
+    </ul>
+    <a class="btn btn-ghost btn-block mt" href="{{ url_for('main.profile') }}">{{ m.icon("key") }} Đổi mật khẩu</a>
+  </section>
+</div>
+{% endblock %}

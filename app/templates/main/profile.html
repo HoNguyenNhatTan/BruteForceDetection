@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Hồ sơ tài khoản{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Hồ sơ tài khoản</h1><p class="muted">Thông tin tài khoản và đổi mật khẩu.</p></div></div>
+
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-head"><h2>{{ m.icon("user") }} Thông tin</h2></div>
+    <dl class="details">
+      <dt>Tên đăng nhập</dt><dd>{{ current_user.username }}</dd>
+      <dt>Email</dt><dd>{{ current_user.email }}</dd>
+      <dt>Vai trò</dt><dd><span class="badge badge-primary">{{ current_user.role }}</span></dd>
+      <dt>Ngày tạo</dt><dd>{{ current_user.created_at|localtime }}</dd>
+      <dt>Đăng nhập gần nhất</dt><dd>{{ current_user.last_login_at|localtime }} <span class="mono muted">{{ current_user.last_login_ip or "" }}</span></dd>
+      <dt>Số lần sai liên tiếp</dt><dd>{{ current_user.failed_attempts }}</dd>
+    </dl>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>{{ m.icon("key") }} Đổi mật khẩu</h2></div>
+    <form method="post" action="{{ url_for('main.profile') }}" novalidate>
+      {{ form.hidden_tag() }}
+      {{ m.password_field(form.current_password, autocomplete="current-password") }}
+      {{ m.password_field(form.new_password, autocomplete="new-password",
+                          hint="Ít nhất 8 ký tự, có cả chữ và số. Đổi mật khẩu sẽ đăng xuất các phiên khác.") }}
+      {{ m.password_field(form.confirm, autocomplete="new-password") }}
+      <button type="submit" class="btn btn-primary">{{ m.icon("check") }} Cập nhật mật khẩu</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

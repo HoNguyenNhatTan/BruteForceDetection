@@ -1,0 +1,7 @@
+<form class="filters" method="post" action="{{ url_for('admin.block_ip') }}" data-confirm="Chặn địa chỉ IP này?">
+  {{ form.hidden_tag() }}
+  <div class="form-group">{{ form.ip_address.label() }}{{ form.ip_address(class_="form-control mono", placeholder="192.168.56.101") }}</div>
+  <div class="form-group">{{ form.duration.label() }}{{ form.duration(class_="form-control") }}</div>
+  <div class="form-group">{{ form.reason.label() }}{{ form.reason(class_="form-control", placeholder="Ví dụ: Brute force từ Kali lab") }}</div>
+  <div class="btns"><button class="btn btn-danger" type="submit">Chặn IP</button></div>
+</form>

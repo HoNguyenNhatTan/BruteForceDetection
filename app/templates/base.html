@@ -1,0 +1,71 @@
+{% import "_macros.html" as m %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} · {{ APP_NAME }}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body{% if current_user.is_authenticated and current_user.is_admin %} data-alerts-url="{{ url_for('admin.api_alerts') }}"{% endif %}>
+{% set ep = request.endpoint or "" %}
+<div class="app">
+  <aside class="sidebar" aria-label="Điều hướng chính">
+    <a class="brand" href="{{ url_for('main.index') }}">
+      <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="">
+      <span><span class="brand-name">{{ APP_NAME }}</span><span class="brand-sub">Security Operations</span></span>
+    </a>
+
+    {% if current_user.is_admin %}
+    <div class="nav-section">Giám sát an ninh</div>
+    <a class="nav-link {{ 'active' if ep == 'admin.dashboard' }}" href="{{ url_for('admin.dashboard') }}">{{ m.icon("grid") }} Tổng quan</a>
+    <a class="nav-link {{ 'active' if ep.startswith('admin.event') }}" href="{{ url_for('admin.events') }}">{{ m.icon("alert") }} Security Events</a>
+    <a class="nav-link {{ 'active' if ep == 'admin.attempts' }}" href="{{ url_for('admin.attempts') }}">{{ m.icon("activity") }} Login Attempts</a>
+    <a class="nav-link {{ 'active' if ep == 'admin.ips' }}" href="{{ url_for('admin.ips') }}">{{ m.icon("globe") }} IP Monitoring</a>
+    <a class="nav-link {{ 'active' if ep == 'admin.blocked_ips' }}" href="{{ url_for('admin.blocked_ips') }}">{{ m.icon("ban") }} Blocked IPs</a>
+    <div class="nav-section">Quản trị</div>
+    <a class="nav-link {{ 'active' if ep == 'admin.users' }}" href="{{ url_for('admin.users') }}">{{ m.icon("users") }} Người dùng</a>
+    <a class="nav-link {{ 'active' if ep == 'admin.policy' }}" href="{{ url_for('admin.policy') }}">{{ m.icon("sliders") }} Chính sách bảo mật</a>
+    {% endif %}
+
+    <div class="nav-section">Tài khoản</div>
+    <a class="nav-link {{ 'active' if ep == 'main.dashboard' }}" href="{{ url_for('main.dashboard') }}">{{ m.icon("shield-check") }} Bảng điều khiển</a>
+    <a class="nav-link {{ 'active' if ep == 'main.profile' }}" href="{{ url_for('main.profile') }}">{{ m.icon("user") }} Hồ sơ & mật khẩu</a>
+
+    <div class="sidebar-footer">
+      {{ m.icon("clock") }} Phiên tự hết hạn sau {{ (config.PERMANENT_SESSION_LIFETIME.total_seconds() // 60)|int }} phút
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-toggle" type="button" data-toggle-sidebar aria-label="Mở menu">{{ m.icon("menu", "icon-lg") }}</button>
+      <div class="topbar-title">{% block heading %}{{ self.title() }}{% endblock %}</div>
+      <div class="topbar-spacer"></div>
+      {% if threat_level is defined %}
+      <span class="threat threat-{{ threat_level }}" title="Mức nghiêm trọng cao nhất trong 15 phút qua">
+        <span class="dot"></span> Mức đe doạ: {{ threat_level|severity_label }}
+      </span>
+      {% endif %}
+      <div class="user-chip">
+        <div class="avatar">{{ current_user.username[:1] }}</div>
+        <div class="user-meta"><strong>{{ current_user.username }}</strong><span>{{ current_user.role }}</span></div>
+        <form class="inline" method="post" action="{{ url_for('auth.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-ghost btn-sm" type="submit" title="Đăng xuất">{{ m.icon("logout") }}<span class="hide-sm">Đăng xuất</span></button>
+        </form>
+      </div>
+    </header>
+
+    <main class="content">
+      {{ m.flashes() }}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<div class="toast-stack" aria-live="polite"></div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

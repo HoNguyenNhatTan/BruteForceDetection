@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Login Attempts{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Login Attempts</h1><p class="muted">Lịch sử mọi lần đăng nhập (thành công, thất bại, bị chặn).</p></div>
+  <a class="btn btn-success" href="{{ url_for('admin.export_attempts', **filters) }}">{{ m.icon("download") }} Xuất CSV</a>
+</div>
+
+<section class="card">
+  <form class="filters" method="get" action="{{ url_for('admin.attempts') }}">
+    <div class="form-group"><label for="username">Tài khoản</label><input class="form-control" id="username" name="username" value="{{ filters.username or '' }}" placeholder="username"></div>
+    <div class="form-group"><label for="ip">IP</label><input class="form-control mono" id="ip" name="ip" value="{{ filters.ip or '' }}" placeholder="192.168.56.101"></div>
+    <div class="form-group"><label for="status">Trạng thái</label>
+      <select class="form-control" id="status" name="status">
+        <option value="">Tất cả</option>
+        {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if filters.status == s }}>{{ s }}</option>{% endfor %}
+      </select></div>
+    <div class="form-group"><label for="reason">Lý do</label>
+      <select class="form-control" id="reason" name="reason">
+        <option value="">Tất cả</option>
+        {% for r in reasons %}<option value="{{ r }}" {{ 'selected' if filters.reason == r }}>{{ r }}</option>{% endfor %}
+      </select></div>
+    <div class="form-group"><label for="date_from">Từ ngày</label><input class="form-control" type="date" id="date_from" name="date_from" value="{{ filters.date_from or '' }}"></div>
+    <div class="form-group"><label for="date_to">Đến ngày</label><input class="form-control" type="date" id="date_to" name="date_to" value="{{ filters.date_to or '' }}"></div>
+    <div class="btns"><button class="btn btn-primary" type="submit">{{ m.icon("search") }} Lọc</button><a class="btn btn-ghost" href="{{ url_for('admin.attempts') }}">Xoá lọc</a></div>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Thời gian</th><th>Tài khoản</th><th>IP</th><th>Kết quả</th><th>Lý do</th><th>Rủi ro</th><th>User-Agent</th></tr></thead>
+      <tbody>
+      {% for a in pagination.items %}
+        <tr>
+          <td class="muted small">{{ a.id }}</td>
+          <td class="nowrap">{{ a.attempted_at|localtime }}</td>
+          <td>{{ a.username }}{% if not a.user_id %} <span class="badge badge-muted" title="Tài khoản không tồn tại">?</span>{% endif %}</td>
+          <td class="mono"><a href="{{ url_for('admin.attempts', ip=a.source_ip) }}">{{ a.source_ip }}</a></td>
+          <td>{{ m.status_badge(a.status) }}</td>
+          <td class="small muted">{{ a.failure_reason or "—" }}</td>
+          <td>{{ m.risk_bar(a.risk_score) }}</td>
+          <td class="small muted">{{ (a.user_agent or "—")[:70] }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="empty">Không có dữ liệu phù hợp.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ m.pagination_bar(pagination, 'admin.attempts', filters) }}
+</section>
+{% endblock %}

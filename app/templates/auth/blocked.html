@@ -1,0 +1,17 @@
+{% extends "auth_base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Truy cập bị chặn{% endblock %}
+{% block content %}
+<div class="center">
+  <div class="blocked-icon">{{ m.icon("ban") }}</div>
+  <h1>Địa chỉ IP đang bị tạm chặn</h1>
+  <p class="muted">Hệ thống phát hiện hoạt động đăng nhập bất thường từ địa chỉ
+    <span class="mono">{{ ip }}</span> và đã tạm thời chặn truy cập trang đăng nhập.</p>
+  {% if entry.expires_at %}
+  <p>Lệnh chặn tự động hết hạn lúc <strong>{{ entry.expires_at|localtime }}</strong>.</p>
+  {% else %}
+  <p>Lệnh chặn không có thời hạn. Vui lòng liên hệ quản trị viên.</p>
+  {% endif %}
+  <p class="small muted">Nếu đây là nhầm lẫn, hãy liên hệ quản trị viên kèm địa chỉ IP ở trên.</p>
+</div>
+{% endblock %}

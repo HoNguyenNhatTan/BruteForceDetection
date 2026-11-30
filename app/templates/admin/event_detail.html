@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Chi tiết sự kiện{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ event.event_type }}</h1><p class="muted">Event ID <span class="mono">{{ event.event_id }}</span></p></div>
+  <a class="btn btn-ghost" href="{{ url_for('admin.events') }}">← Quay lại danh sách</a>
+</div>
+
+<div class="grid grid-2-1">
+  <section class="card">
+    <div class="card-head"><h2>{{ m.icon("alert") }} Thông tin sự kiện</h2>{{ m.severity_badge(event.severity) }}</div>
+    <dl class="details">
+      <dt>Thời gian</dt><dd>{{ event.created_at|localtime }}</dd>
+      <dt>Loại sự kiện</dt><dd>{{ event.event_type }}</dd>
+      <dt>Kiểu tấn công</dt><dd>{{ event.attack_type or "—" }}</dd>
+      <dt>Điểm rủi ro</dt><dd>{{ m.risk_bar(event.risk_score) }}</dd>
+      <dt>IP nguồn</dt><dd class="mono">{{ event.source_ip or "—" }}</dd>
+      <dt>Tài khoản</dt><dd>{{ event.username or "—" }}</dd>
+      <dt>User-Agent</dt><dd class="small">{{ event.user_agent or "—" }}</dd>
+      <dt>Mô tả</dt><dd>{{ event.description }}</dd>
+      <dt>Hành động</dt><dd>{{ event.action_taken or "—" }}</dd>
+    </dl>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>{{ m.icon("globe") }} IP {{ event.source_ip or "" }}</h2></div>
+    {% if event.source_ip %}
+      {% if block and block.is_active() %}
+        <p><span class="badge badge-danger">ĐANG BỊ CHẶN</span>
+          đến {{ block.expires_at|localtime if block.expires_at else "vĩnh viễn" }}</p>
+        <form method="post" action="{{ url_for('admin.unblock_ip', block_id=block.id) }}" data-confirm="Gỡ chặn IP {{ event.source_ip }}?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-success btn-block" type="submit">{{ m.icon("unlock") }} Gỡ chặn IP</button>
+        </form>
+      {% else %}
+        <p class="muted">IP hiện không bị chặn.</p>
+        <a class="btn btn-danger btn-block" href="{{ url_for('admin.ips', block=event.source_ip) }}#block-form">{{ m.icon("ban") }} Chặn IP này</a>
+      {% endif %}
+      <a class="btn btn-ghost btn-block mt" href="{{ url_for('admin.attempts', ip=event.source_ip) }}">{{ m.icon("activity") }} Lịch sử đăng nhập của IP</a>
+    {% else %}
+      <p class="muted">Sự kiện không gắn với IP.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card mt">
+  <div class="card-head"><h2>{{ m.icon("activity") }} Các lần đăng nhập từ IP này (trước thời điểm sự kiện)</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Thời gian</th><th>Tài khoản</th><th>Kết quả</th><th>Lý do</th><th>Rủi ro</th></tr></thead>
+      <tbody>
+      {% for a in related %}
+        <tr><td class="nowrap">{{ a.attempted_at|localtime }}</td><td>{{ a.username }}</td><td>{{ m.status_badge(a.status) }}</td>
+            <td class="small muted">{{ a.failure_reason or "—" }}</td><td>{{ m.risk_bar(a.risk_score) }}</td></tr>
+      {% else %}
+        <tr><td colspan="5" class="empty">Không có dữ liệu.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

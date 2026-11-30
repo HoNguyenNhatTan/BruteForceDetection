@@ -1,0 +1,20 @@
+{% extends "auth_base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Đăng ký{% endblock %}
+{% block content %}
+<h1>Tạo tài khoản</h1>
+<p class="muted">Mật khẩu được băm bằng bcrypt, không bao giờ lưu dạng văn bản.</p>
+
+<form method="post" action="{{ url_for('auth.register') }}" novalidate>
+  {{ form.hidden_tag() }}
+  {{ m.field(form.username, placeholder="vd: nguyenvana", autocomplete="username",
+             hint="3-32 ký tự: chữ không dấu, số, dấu _ hoặc dấu .") }}
+  {{ m.field(form.email, placeholder="ban@example.com", autocomplete="email") }}
+  {{ m.password_field(form.password, placeholder="Tối thiểu 8 ký tự", autocomplete="new-password",
+                      hint="Ít nhất 8 ký tự, có cả chữ và số, không chứa tên đăng nhập.") }}
+  {{ m.password_field(form.confirm, placeholder="Nhập lại mật khẩu", autocomplete="new-password") }}
+  <button type="submit" class="btn btn-primary btn-block">{{ m.icon("user") }} Đăng ký</button>
+</form>
+
+<div class="auth-foot">Đã có tài khoản? <a href="{{ url_for('auth.login') }}">Đăng nhập</a></div>
+{% endblock %}

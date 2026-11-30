@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Quản lý người dùng{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>User Management</h1><p class="muted">Mở khoá tài khoản, phân quyền, vô hiệu hoá và thu hồi phiên đăng nhập.</p></div>
+  <div class="segmented">
+    <a class="{{ 'active' if not state }}" href="{{ url_for('admin.users', q=q) }}">Tất cả</a>
+    <a class="{{ 'active' if state == 'locked' }}" href="{{ url_for('admin.users', state='locked', q=q) }}">Đang khoá</a>
+    <a class="{{ 'active' if state == 'disabled' }}" href="{{ url_for('admin.users', state='disabled', q=q) }}">Vô hiệu hoá</a>
+    <a class="{{ 'active' if state == 'admin' }}" href="{{ url_for('admin.users', state='admin', q=q) }}">Admin</a>
+  </div>
+</div>
+
+<section class="card">
+  <form class="filters" method="get" action="{{ url_for('admin.users') }}">
+    {% if state %}<input type="hidden" name="state" value="{{ state }}">{% endif %}
+    <div class="form-group"><label for="q">Tìm tài khoản / email</label><input class="form-control" id="q" name="q" value="{{ q }}"></div>
+    <div class="btns"><button class="btn btn-primary" type="submit">{{ m.icon("search") }} Tìm</button></div>
+  </form>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Tài khoản</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Sai liên tiếp</th><th>Đăng nhập gần nhất</th><th>Thao tác</th></tr></thead>
+      <tbody>
+      {% for u in pagination.items %}
+        {% set locked = u.is_locked(now) %}
+        <tr>
+          <td><strong>{{ u.username }}</strong>{% if u.id == current_user.id %} <span class="badge badge-primary">bạn</span>{% endif %}</td>
+          <td class="small">{{ u.email }}</td>
+          <td><span class="badge {{ 'badge-critical' if u.role == 'admin' else 'badge-info' }}">{{ u.role }}</span></td>
+          <td>
+            {% if not u.active %}<span class="badge badge-muted">Vô hiệu hoá</span>
+            {% elif locked %}<span class="badge badge-warning" title="Khoá đến {{ u.locked_until|localtime }}">{{ m.icon("lock") }} Khoá đến {{ u.locked_until|localtime("%H:%M:%S") }}</span>
+            {% else %}<span class="badge badge-success">Hoạt động</span>{% endif %}
+          </td>
+          <td>{{ u.failed_attempts }}</td>
+          <td class="small nowrap">{{ u.last_login_at|localtime("%H:%M %d/%m/%Y") }}<br><span class="mono muted">{{ u.last_login_ip or "" }}</span></td>
+          <td class="actions">
+            {% if locked or u.failed_attempts %}
+            <form class="inline" method="post" action="{{ url_for('admin.unlock_user', user_id=u.id) }}" data-confirm="Mở khoá tài khoản {{ u.username }}?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-success btn-sm" type="submit">{{ m.icon("unlock") }} Mở khoá</button>
+            </form>
+            {% endif %}
+            {% if u.id != current_user.id %}
+            <form class="inline" method="post" action="{{ url_for('admin.change_role', user_id=u.id) }}" data-confirm="Đổi quyền của {{ u.username }}?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="role" value="{{ 'user' if u.role == 'admin' else 'admin' }}">
+              <button class="btn btn-ghost btn-sm" type="submit">{{ "Hạ xuống user" if u.role == 'admin' else "Nâng lên admin" }}</button>
+            </form>
+            <form class="inline" method="post" action="{{ url_for('admin.toggle_active', user_id=u.id) }}" data-confirm="{{ 'Vô hiệu hoá' if u.active else 'Kích hoạt' }} tài khoản {{ u.username }}?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn {{ 'btn-warning' if u.active else 'btn-success' }} btn-sm" type="submit">{{ "Vô hiệu hoá" if u.active else "Kích hoạt" }}</button>
+            </form>
+            {% endif %}
+            <form class="inline" method="post" action="{{ url_for('admin.revoke_sessions', user_id=u.id) }}" data-confirm="Đăng xuất {{ u.username }} khỏi mọi thiết bị?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-ghost btn-sm" type="submit" title="Thu hồi mọi phiên đăng nhập">{{ m.icon("power") }}</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="empty">Không có tài khoản phù hợp.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ m.pagination_bar(pagination, 'admin.users', filters) }}
+</section>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "auth_base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Đăng nhập{% endblock %}
+{% block content %}
+<h1>Đăng nhập</h1>
+<p class="muted">Truy cập hệ thống giám sát an ninh đăng nhập.</p>
+
+<form method="post" action="{{ url_for('auth.login', next=next_url) if next_url else url_for('auth.login') }}" novalidate autocomplete="on">
+  {{ form.hidden_tag() }}
+  {{ m.field(form.username, placeholder="vd: nguyenvana", autocomplete="username") }}
+  {{ m.password_field(form.password, placeholder="••••••••") }}
+
+  {% if show_captcha %}
+  <div class="form-group">
+    <label for="captcha">Mã xác minh</label>
+    <div class="captcha-box">
+      <img id="captcha-img" src="{{ url_for('auth.captcha_image') }}" data-src="{{ url_for('auth.captcha_image') }}" alt="Mã CAPTCHA" width="200" height="70">
+      <button type="button" class="btn btn-ghost btn-sm" data-refresh-captcha="captcha-img" title="Đổi mã khác">{{ m.icon("refresh") }}</button>
+    </div>
+    {{ form.captcha(class_="form-control", placeholder="Nhập 5 ký tự trong ảnh", autocomplete="off", id="captcha") }}
+    <div class="form-hint">Hệ thống phát hiện nhiều lần đăng nhập thất bại nên yêu cầu xác minh bạn không phải công cụ tự động.</div>
+  </div>
+  {% endif %}
+
+  <div class="form-group">
+    <label class="check">{{ form.remember() }} {{ form.remember.label.text }}</label>
+  </div>
+  <button type="submit" class="btn btn-primary btn-block">{{ m.icon("key") }} Đăng nhập</button>
+</form>
+
+<div class="auth-foot">Chưa có tài khoản? <a href="{{ url_for('auth.register') }}">Đăng ký</a></div>
+{% endblock %}

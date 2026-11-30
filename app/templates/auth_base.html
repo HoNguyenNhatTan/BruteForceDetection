@@ -1,0 +1,25 @@
+{% import "_macros.html" as m %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · {{ APP_NAME }}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="auth-body">
+  <div class="auth-shell">
+    <div class="auth-brand">
+      <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="">
+      <div><span class="brand-name">{{ APP_NAME }}</span><span class="brand-sub">Brute Force Detection &amp; Prevention</span></div>
+    </div>
+    <div class="card auth-card">
+      {{ m.flashes() }}
+      {% block content %}{% endblock %}
+    </div>
+    <div class="secure-note">{{ m.icon("lock") }} Kết nối được bảo vệ bởi CSRF token, rate limiting &amp; phát hiện Brute Force</div>
+  </div>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
